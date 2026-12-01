@@ -320,7 +320,7 @@ footer{border-top:1px solid var(--line);margin-top:60px;padding:36px 0 30px;colo
   <form class="form" id="cof">
    <label class="f">Full name<input id="fn" required autocomplete="name"></label>
    <label class="f">Phone number<input id="fph" type="tel" inputmode="numeric" required pattern="01[3-9][0-9]{8}" placeholder="01XXXXXXXXX" autocomplete="tel" title="১১ ডিজিটের মোবাইল নম্বর, যেমন 01712345678"></label>
-   <label class="f">Email (optional)<input type="email" autocomplete="email"></label>
+   <label class="f">Email (optional)<input id="fem" type="email" autocomplete="email"></label>
    <label class="f">District<input id="fdi" required placeholder="Dhaka, Khulna, Chattogram…"></label>
    <label class="f">Full address<textarea id="fad" required rows="3" autocomplete="street-address" placeholder="বাসা, রোড, এলাকা"></textarea></label>
    <div class="f">Payment</div>
@@ -355,7 +355,8 @@ footer{border-top:1px solid var(--line);margin-top:60px;padding:36px 0 30px;colo
 
 <script>
 /* ===== SETTINGS: নতুন ক্লায়েন্টের জন্য শুধু এই অংশ বদলালেই হবে ===== */
-var CFG={brand:'KALO',whatsapp:'8801911647389',phone:'01911647389',email:'hello@kalo.example',freeShip:3000,shipFee:100};
+var CFG={brand:'KALO',whatsapp:'8801911647389',phone:'01911647389',email:'hello@kalo.example',freeShip:3000,shipFee:100,sbUrl:'https://czuaehxkengvhetvvien.supabase.co',sbKey:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImN6dWFlaHhrZW5ndmhldHZ2aWVuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYwODc4NDgsImV4cCI6MjExMTY2Mzg0OH0.TivOgr2cZsSW8mGN5lZU_LsspU6xnMJoQLxe-FGE-9U'};
+var SB=CFG.sbUrl,KEY=CFG.sbKey,SB_OK=!!(SB&&KEY),pend=[],loading=SB_OK;
 /* ===== PRODUCTS: n=নাম, p=দাম (টাকা), t=ট্যাগ, s=আকৃতি (tee/jacket) ===== */
 var items=[
  {n:'Classic Tee – Black',p:850,t:'New',s:'tee'},
@@ -370,13 +371,14 @@ var items=[
  {n:'Cargo Pants – Black',p:2600,t:'New',s:'pants'}
 ];
 var box=document.getElementById('products'),count=0,out='';
-[0,3,7,2,6,8].forEach(function(i){var it=items[i];
+function renderHome(){out='';homeIds().forEach(function(i){var it=items[i];
  out+='<article class="prod"><div class="img">'+(it.t?'<span class="tag">'+it.t+'</span>':'')+
- '<svg viewBox="0 0 100 100" aria-hidden="true"><use href="#'+it.s+'"/></svg></div>'+
+ pic(it)+'</div>'+
  '<h3>'+it.n+'</h3><p class="price">৳'+it.p.toLocaleString('en-US')+'</p>'+
  '<button class="add" data-i="'+i+'">Add to cart</button></article>';
 });
-box.innerHTML=out;
+box.innerHTML=out}
+renderHome();
 box.addEventListener('click',function(e){
  var b=e.target.closest('.add');if(!b)return;
  addCart(+b.dataset.i);
@@ -398,8 +400,8 @@ meta[7]={type:'pants',tags:'pants trouser trousers chino bottom প্যান�
 meta.push({type:'shirt',tags:'shirt shirts linen casual collar button শার্ট'},{type:'pants',tags:'pants trouser trousers cargo bottom প্যান্ট'});
 [2,4,6].forEach(function(i){meta[i].tags+=' hoodie hoodies hooded sweatshirt হুডি'});
 var sp=document.getElementById('sp'),q=document.getElementById('q'),sres=document.getElementById('sres'),sch=document.getElementById('sch');
-function card(i){var it=items[i];return '<article class="prod"><div class="img">'+(it.t?'<span class="tag">'+it.t+'</span>':'')+'<svg viewBox="0 0 100 100" aria-hidden="true"><use href="#'+it.s+'"/></svg></div><h3>'+it.n+'</h3><p class="price">৳'+it.p.toLocaleString('en-US')+'</p><button class="add" data-i="'+i+'">Add to cart</button></article>'}
-function grid(ids){return '<div class="grid">'+ids.map(card).join('')+'</div>'}
+function card(i){var it=items[i];return '<article class="prod"><div class="img">'+(it.t?'<span class="tag">'+it.t+'</span>':'')+pic(it)+'</div><h3>'+it.n+'</h3><p class="price">৳'+it.p.toLocaleString('en-US')+'</p><button class="add" data-i="'+i+'">Add to cart</button></article>'}
+function grid(ids){return '<div class="grid">'+ids.filter(function(i){return items[i]}).map(card).join('')+'</div>'}
 function norm(s){return s.toLowerCase().replace(/[^a-z0-9\u0980-\u09ff\s]/g,' ').split(/\s+/).filter(function(w){return w.length>1})}
 function ed(a,b){var d=[],i,j;for(i=0;i<=a.length;i++){d[i]=[i]}for(j=1;j<=b.length;j++){d[0][j]=j}for(i=1;i<=a.length;i++){for(j=1;j<=b.length;j++){d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1))}}return d[a.length][b.length]}
 function score(i,tk){var ws=norm(items[i].n+' '+meta[i].type+' '+meta[i].tags),sum=0;tk.forEach(function(t){var best=0;ws.forEach(function(w){var s=0;if(w===t)s=3;else if(w.indexOf(t)===0)s=2;else if(t.length>2&&w.indexOf(t)>-1)s=1;else if(t.length>3&&w.length>3&&ed(w,t)<=1)s=1.5;if(s>best)best=s});sum+=best});return sum}
@@ -425,11 +427,11 @@ document.getElementById('sx').addEventListener('click',closeS);
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!sp.hidden)closeS()});
 sres.addEventListener('click',function(e){var b=e.target.closest('.add');if(!b)return;addCart(+b.dataset.i);b.textContent='Added';b.classList.add('done');setTimeout(function(){b.textContent='Add to cart';b.classList.remove('done')},1400)});
 var cart=[],promoOn=false,FREE=CFG.freeShip,SHIP=CFG.shipFee;
-try{var sv=JSON.parse(localStorage.getItem('kalo_cart')||'null');if(sv&&Array.isArray(sv.cart)){cart=sv.cart.filter(function(l){return items[l.i]&&l.qty>0});promoOn=!!sv.promo}}catch(err){}
-function save(){try{localStorage.setItem('kalo_cart',JSON.stringify({cart:cart,promo:promoOn}))}catch(err){}}
+try{var sv=JSON.parse(localStorage.getItem('kalo_cart')||'null');if(sv&&Array.isArray(sv.cart)){pend=sv.cart;cart=SB_OK?[]:sv.cart.filter(function(l){return items[l.i]&&l.qty>0});promoOn=!!sv.promo}}catch(err){}
+function save(){if(loading)return;try{localStorage.setItem('kalo_cart',JSON.stringify({cart:cart,promo:promoOn}))}catch(err){}}
 function taka(n){return '৳'+n.toLocaleString('en-US')}
 function find(i,s){for(var k=0;k<cart.length;k++){if(cart[k].i===i&&cart[k].size===s)return cart[k]}return null}
-function addCart(i){var l=find(i,'M');if(l)l.qty++;else cart.push({i:i,size:'M',qty:1});changed()}
+function addCart(i){var l=find(i,'M');if(l)l.qty++;else cart.push({i:i,id:items[i].id,size:'M',qty:1});changed()}
 function changed(){save();var n=0;cart.forEach(function(l){n+=l.qty});var cb=document.getElementById('count');cb.textContent=n;cb.style.display=n?'':'none';renderCart()}
 function renderCart(){
  var cl=document.getElementById('clist'),sm=document.getElementById('sum');
@@ -493,7 +495,7 @@ function renderCheck(){
  document.getElementById('cosum').innerHTML='<h3>Order summary</h3>'+cart.map(function(l){return '<div class="co-line"><span>'+items[l.i].n+' ('+l.size+') × '+l.qty+'</span><span>'+taka(items[l.i].p*l.qty)+'</span></div>'}).join('')+'<div class="r"><span>Subtotal</span><span>'+taka(c.sub)+'</span></div>'+(c.disc?'<div class="r"><span>Promo KALO10</span><span>−'+taka(c.disc)+'</span></div>':'')+'<div class="r"><span>Delivery</span><span>'+(c.ship?taka(c.ship):'Free')+'</span></div><div class="r tot"><span>Total</span><span>'+taka(c.total)+'</span></div>';
 }
 document.getElementById('cof').addEventListener('submit',function(e){
- if(orderWA(e))return;
+ if(orderDB(e))return;
  e.preventDefault();if(!cart.length)return;
  var c=calc(),no='KALO-'+(10000+Math.floor(Math.random()*90000)),nm=esc(document.getElementById('fn').value.trim());
  cart=[];promoOn=false;changed();e.target.reset();
@@ -542,6 +544,38 @@ function contactWA(e){
 }
 document.querySelector('.cats').addEventListener('click',function(e){var a=e.target.closest('a[data-cat]');if(a)cat=a.dataset.cat});
 document.getElementById('menu').addEventListener('click',function(e){var a=e.target.closest('a');if(a&&a.getAttribute('href')==='#collection')cat='all'});
+function pic(it){return it.img?'<img src="'+esc(it.img)+'" alt="" loading="lazy" style="width:100%;height:100%;object-fit:cover;border-radius:12px">':'<svg viewBox="0 0 100 100" aria-hidden="true"><use href="#'+it.s+'"/></svg>'}
+function homeIds(){var f=[],o=[];items.forEach(function(it,i){(it.f?f:o).push(i)});return f.concat(o).slice(0,6)}
+function sbGet(p){return fetch(SB+'/rest/v1/'+p,{headers:{apikey:KEY,Authorization:'Bearer '+KEY}}).then(function(r){if(!r.ok)throw 0;return r.json()})}
+function applyCfg(){document.querySelectorAll('[data-cfg]').forEach(function(n){n.textContent=CFG[n.dataset.cfg]});document.querySelectorAll('.brand').forEach(function(n){n.textContent=CFG.brand});document.title=CFG.brand+' – Clothing Store'}
+function idx(id){for(var k=0;k<items.length;k++){if(items[k].id===id)return k}return -1}
+function loadDB(){
+ if(!SB_OK)return;
+ Promise.all([sbGet('products?select=*&active=eq.true&order=sort.asc,created_at.asc'),sbGet('settings?select=*')]).then(function(r){
+  items.length=0;meta.length=0;
+  r[0].forEach(function(p){items.push({id:p.id,n:p.name,p:p.price,t:p.tag||'',s:p.category==='pants'?'pants':p.category==='jacket'?'jacket':'tee',img:p.image_url,f:p.featured});meta.push({type:p.category,tags:p.keywords||''})});
+  r[1].forEach(function(s){var m={free_ship:'freeShip',ship_fee:'shipFee'},k=m[s.key]||s.key;CFG[k]=(k==='freeShip'||k==='shipFee')?+s.value:s.value});
+  FREE=CFG.freeShip;SHIP=CFG.shipFee;
+  cart=pend.map(function(l){return {i:idx(l.id),id:l.id,size:l.size,qty:l.qty}}).filter(function(l){return l.i>-1&&l.qty>0});
+ }).catch(function(){cart=pend.filter(function(l){return items[l.i]&&l.qty>0})}).then(function(){loading=false;applyCfg();renderHome();renderColl();changed()});
+}
+function orderDB(e){
+ e.preventDefault();
+ if(!cart.length)return true;
+ if(!SB_OK)return orderWA(e);
+ var c=calc(),g=function(id){return document.getElementById(id).value.trim()},btn=e.target.querySelector('button[type=submit]'),
+ no=CFG.brand.toUpperCase().replace(/[^A-Z0-9]/g,'')+'-'+(10000+Math.floor(Math.random()*90000)),nm=esc(g('fn')),
+ body={order_no:no,customer_name:g('fn'),phone:g('fph'),email:g('fem')||null,district:g('fdi'),address:g('fad'),items:cart.map(function(l){var it=items[l.i];return {id:it.id||null,name:it.n,size:l.size,qty:l.qty,price:it.p}}),subtotal:c.sub,discount:c.disc,shipping:c.ship,total:c.total,payment:'Cash on delivery'};
+ btn.disabled=true;btn.textContent='পাঠানো হচ্ছে…';
+ fetch(SB+'/rest/v1/orders',{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify(body)}).then(function(r){
+  if(!r.ok)throw 0;
+  cart=[];promoOn=false;changed();document.getElementById('cof').reset();btn.disabled=false;btn.textContent='Place order';
+  showOK('<b>ধন্যবাদ, '+nm+'!</b><p>আপনার অর্ডার নেওয়া হয়েছে।</p><p>Order no: <strong>'+no+'</strong><br>Total: '+taka(c.total)+' (Cash on delivery)</p><p>আমরা শীঘ্রই ফোনে কনফার্ম করব।</p><a class="btn" href="#top">Back to home</a>');
+  window.scrollTo(0,0);
+ }).catch(function(){btn.disabled=false;btn.textContent='Place order';orderWA(e)});
+ return true;
+}
+loadDB();
 window.addEventListener('hashchange',route);
 document.getElementById('cartBtn').addEventListener('click',function(){closeS();location.hash='cart'});
 changed();route();
