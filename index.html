@@ -490,12 +490,13 @@ function calc(){var sub=0;cart.forEach(function(l){sub+=items[l.i].p*l.qty});var
 function showOK(h){document.getElementById('cok').innerHTML=h;document.getElementById('cok').hidden=false;document.getElementById('cobody').hidden=true}
 function renderCheck(){
  document.getElementById('cok').hidden=true;document.getElementById('cobody').hidden=false;
+ var sb=document.querySelector('#cof button[type=submit]');if(sb&&sb.textContent.indexOf('placed')>-1){sb.disabled=false;sb.textContent='Place order';sb.style.background='';sb.style.color='';document.getElementById('cof').reset();document.getElementById('ordmsg').textContent='Place order চাপলে অর্ডার সরাসরি আমাদের কাছে পৌঁছে যাবে।'}
  if(!cart.length){showOK('<b>কার্ট খালি</b><p>Checkout করতে আগে কিছু add করুন।</p><a class="btn" href="#new">Shop new arrivals</a>');return}
  var c=calc();
  document.getElementById('cosum').innerHTML='<h3>Order summary</h3>'+cart.map(function(l){return '<div class="co-line"><span>'+items[l.i].n+' ('+l.size+') × '+l.qty+'</span><span>'+taka(items[l.i].p*l.qty)+'</span></div>'}).join('')+'<div class="r"><span>Subtotal</span><span>'+taka(c.sub)+'</span></div>'+(c.disc?'<div class="r"><span>Promo KALO10</span><span>−'+taka(c.disc)+'</span></div>':'')+'<div class="r"><span>Delivery</span><span>'+(c.ship?taka(c.ship):'Free')+'</span></div><div class="r tot"><span>Total</span><span>'+taka(c.total)+'</span></div>';
 }
 document.getElementById('cof').addEventListener('submit',function(e){
- if(orderDB(e))return;
+ if(orderNow(e))return;
  e.preventDefault();if(!cart.length)return;
  var c=calc(),no='KALO-'+(10000+Math.floor(Math.random()*90000)),nm=esc(document.getElementById('fn').value.trim());
  cart=[];promoOn=false;changed();e.target.reset();
@@ -573,6 +574,30 @@ function orderDB(e){
   showOK('<b>ধন্যবাদ, '+nm+'!</b><p>আপনার অর্ডার নেওয়া হয়েছে।</p><p>Order no: <strong>'+no+'</strong><br>Total: '+taka(c.total)+' (Cash on delivery)</p><p>আমরা শীঘ্রই ফোনে কনফার্ম করব।</p><a class="btn" href="#top">Back to home</a>');
   window.scrollTo(0,0);
  }).catch(function(){btn.disabled=false;btn.textContent='Place order';orderWA(e)});
+ return true;
+}
+var onote=document.querySelector('#cof .note');onote.id='ordmsg';onote.textContent='Place order চাপলে অর্ডার সরাসরি আমাদের কাছে পৌঁছে যাবে।';
+function orderNow(e){
+ e.preventDefault();
+ if(!cart.length)return true;
+ var f=e.target,btn=f.querySelector('button[type=submit]'),msg=document.getElementById('ordmsg');
+ if(btn.disabled)return true;
+ var c=calc(),g=function(id){return document.getElementById(id).value.trim()},
+ no=CFG.brand.toUpperCase().replace(/[^A-Z0-9]/g,'')+'-'+(10000+Math.floor(Math.random()*90000)),
+ body={order_no:no,customer_name:g('fn'),phone:g('fph'),email:g('fem')||null,district:g('fdi'),address:g('fad'),items:cart.map(function(l){var it=items[l.i];return {id:it.id||null,name:it.n,size:l.size,qty:l.qty,price:it.p}}),subtotal:c.sub,discount:c.disc,shipping:c.ship,total:c.total,payment:'Cash on delivery'};
+ btn.disabled=true;btn.textContent='Placing order…';msg.textContent='';
+ fetch(SB+'/rest/v1/orders',{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify(body)}).then(function(r){
+  if(r.ok)return;
+  return r.text().then(function(t){throw new Error(r.status+' '+t.slice(0,150))});
+ }).then(function(){
+  cart=[];promoOn=false;changed();
+  btn.textContent='Order placed ✓';btn.style.background='#1a7f37';btn.style.color='#fff';
+  msg.innerHTML='ধন্যবাদ! আপনার অর্ডার নেওয়া হয়েছে। Order no: <strong>'+esc(no)+'</strong>। আমরা শীঘ্রই ফোনে কনফার্ম করব।';
+  msg.scrollIntoView({block:'center'});
+ }).catch(function(err){
+  btn.disabled=false;btn.textContent='Place order';
+  msg.innerHTML='অর্ডার জমা হয়নি, আবার চেষ্টা করুন। (কারণ: '+esc(String(err.message||err))+')';
+ });
  return true;
 }
 loadDB();
