@@ -162,6 +162,20 @@ footer{border-top:1px solid var(--line);margin-top:60px;padding:36px 0 30px;colo
 .btn.full[disabled]{background:#cfcfcf;color:#555;cursor:default}
 .pill[disabled]{opacity:.6;cursor:default}
 .cbox p a[data-link]{display:block;text-decoration:underline;color:var(--text)}
+#contv .cgrid{grid-template-columns:minmax(0,1fr);max-width:560px}
+.prod{cursor:pointer}
+.pgrid{display:grid;gap:22px;grid-template-columns:minmax(0,1fr);margin-top:10px}
+.pimg{aspect-ratio:4/5;border-radius:18px;overflow:hidden}
+.pimg img{border-radius:0!important}
+.ptitle{font-size:clamp(26px,6vw,38px);margin:0 0 6px}
+.pprice{font:800 24px var(--display);margin:0 0 14px}
+.opt{margin:16px 0}
+.opt>span{display:block;font-size:13px;color:var(--mute);margin-bottom:8px}
+.chs{display:flex;gap:8px;flex-wrap:wrap}
+.chs button{min-width:48px;padding:10px 16px;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:12px;font:500 14px var(--body);cursor:pointer}
+.chs button.on{background:#0a0a0a;color:#fff;border-color:#0a0a0a}
+.lb{font-size:12px;color:var(--mute);display:flex;flex-direction:column;gap:2px}
+@media(min-width:760px){.pgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 .sp{position:fixed;inset:0;z-index:20;overflow:auto;background:rgba(245,245,245,.98);padding:calc(14px + env(safe-area-inset-top,0px)) 0 40px}
 .sp[hidden]{display:none}
 .sbar{display:flex;gap:8px;align-items:center}
@@ -276,7 +290,7 @@ footer{border-top:1px solid var(--line);margin-top:60px;padding:36px 0 30px;colo
    <p class="note" id="cfn" role="status">এটা এখন ডেমো: বার্তা কোথাও পাঠানো হয় না।</p>
   </form>
   <div class="cgrid">
-   <div class="cbox"><b>Contact us</b><p>WhatsApp: <span data-cfg="phone"></span><br>Email: <span data-cfg="email"></span><br>Dhaka, Bangladesh</p><p><a data-link="facebook" target="_blank" rel="noopener">Facebook</a><a data-link="instagram" target="_blank" rel="noopener">Instagram</a></p><p>সকাল ০৯টা থেকে রাত ০৯টা, প্রতিদিন</p></div>
+   <div class="cbox"><b>Contact us</b><p>WhatsApp: <a data-wa target="_blank" rel="noopener" style="text-decoration:underline;color:var(--text)"><span data-cfg="phone"></span></a><br>Email: <span data-cfg="email"></span><br>Dhaka, Bangladesh</p><p><a data-link="facebook" data-show="1" target="_blank" rel="noopener"></a><a data-link="instagram" data-show="1" target="_blank" rel="noopener"></a></p><p>সকাল ০৯টা থেকে রাত ০৯টা, প্রতিদিন</p></div>
    <div class="cbox"><b>Delivery &amp; returns</b><p>সারা বাংলাদেশে ডেলিভারি। ঢাকার ভেতরে ১–২ দিন, বাইরে ৩–৫ দিন।</p><p>৭ দিনের মধ্যে size না মিললে change বা return করা যাবে।</p></div>
   </div>
  </section>
@@ -320,6 +334,11 @@ footer{border-top:1px solid var(--line);margin-top:60px;padding:36px 0 30px;colo
  <a href="#top" class="pill back">‹ Back to site</a>
  <h2>Admin</h2>
  <div id="adm"></div>
+</main>
+
+<main id="prodv" class="wrap" hidden>
+ <a href="#collection" class="pill back" id="pb">‹ Back</a>
+ <div id="pd"></div>
 </main>
 
 <main id="cartv" class="wrap" hidden>
@@ -490,11 +509,11 @@ document.getElementById('sum').addEventListener('click',function(e){
  if(e.target.id==='co'){location.hash='checkout';return}if(false)document.getElementById('pn').textContent='Checkout পেজ পরের ধাপে বানানো হবে। এখনো আসল অর্ডার নেওয়া যাচ্ছে না।';
 });
 function route(){
- var h=location.hash,P={'#cart':'cartv','#checkout':'checkv','#collection':'collv','#about-us':'aboutv','#contact-us':'contv','#delivery-returns':'delv','#admin':'adminv'},c=!!P[h];
+ var h=location.hash,P={'#cart':'cartv','#checkout':'checkv','#collection':'collv','#about-us':'aboutv','#contact-us':'contv','#delivery-returns':'delv','#admin':'adminv'},pk=h.indexOf('#product-')===0,c=!!P[h]||pk;
  Object.keys(P).forEach(function(k){document.getElementById(P[k]).hidden=k!==h});
- document.getElementById('top').hidden=c;
+ document.getElementById('top').hidden=c;document.getElementById('prodv').hidden=!pk;
  closeM();
- if(c){window.scrollTo(0,0);if(h==='#checkout')renderCheck();if(h==='#collection')renderColl();if(h==='#admin')renderAdmin()}
+ if(c){window.scrollTo(0,0);if(h==='#checkout')renderCheck();if(h==='#collection')renderColl();if(h==='#admin')renderAdmin();if(pk)renderProduct(h.slice(9))}
  else if(location.hash.length>1){var el=document.getElementById(location.hash.slice(1));if(el)el.scrollIntoView()}
 }
 var menu=document.getElementById('menu'),mb=document.getElementById('mb');
@@ -511,7 +530,7 @@ function renderCheck(){
  var sb=document.querySelector('#cof button[type=submit]');if(sb&&sb.textContent.indexOf('placed')>-1){sb.disabled=false;sb.textContent='Place order';sb.style.background='';sb.style.color='';document.getElementById('cof').reset();document.getElementById('ordmsg').textContent='Place order চাপলে অর্ডার সরাসরি আমাদের কাছে পৌঁছে যাবে।'}
  if(!cart.length){showOK('<b>কার্ট খালি</b><p>Checkout করতে আগে কিছু add করুন।</p><a class="btn" href="#new">Shop new arrivals</a>');return}
  var c=calc();
- document.getElementById('cosum').innerHTML='<h3>Order summary</h3>'+cart.map(function(l){return '<div class="co-line"><span>'+items[l.i].n+' ('+l.size+') × '+l.qty+'</span><span>'+taka(items[l.i].p*l.qty)+'</span></div>'}).join('')+'<div class="r"><span>Subtotal</span><span>'+taka(c.sub)+'</span></div>'+(c.disc?'<div class="r"><span>Promo KALO10</span><span>−'+taka(c.disc)+'</span></div>':'')+'<div class="r"><span>Delivery</span><span>'+(c.ship?taka(c.ship):'Free')+'</span></div><div class="r tot"><span>Total</span><span>'+taka(c.total)+'</span></div>';
+ document.getElementById('cosum').innerHTML='<h3>Order summary</h3>'+cart.map(function(l){return '<div class="co-line"><span>'+items[l.i].n+' ('+l.size+(l.color?' / '+l.color:'')+') × '+l.qty+'</span><span>'+taka(items[l.i].p*l.qty)+'</span></div>'}).join('')+'<div class="r"><span>Subtotal</span><span>'+taka(c.sub)+'</span></div>'+(c.disc?'<div class="r"><span>Promo KALO10</span><span>−'+taka(c.disc)+'</span></div>':'')+'<div class="r"><span>Delivery</span><span>'+(c.ship?taka(c.ship):'Free')+'</span></div><div class="r tot"><span>Total</span><span>'+taka(c.total)+'</span></div>';
 }
 document.getElementById('cof').addEventListener('submit',function(e){
  if(orderNow(e))return;
@@ -808,6 +827,86 @@ adm2.addEventListener('click',function(e){
  var d=e.target.closest('button[data-md]');
  if(d&&confirm('বার্তাটা মুছবেন?')){api('/rest/v1/messages?id=eq.'+d.dataset.md,{method:'DELETE'}).then(function(){MSG=MSG.filter(function(m){return m.id!==d.dataset.md});drawMsgs()}).catch(function(x){say(x.message)})}
 });
+[].forEach.call(document.querySelectorAll('#contv .cbox'),function(c){if(c.querySelector('b').textContent.indexOf('Delivery')===0)c.remove()});
+function applyCfg(){document.querySelectorAll('[data-cfg]').forEach(function(n){n.textContent=CFG[n.dataset.cfg]});document.querySelectorAll('.brand').forEach(function(n){n.textContent=CFG.brand});document.title=CFG.brand+' – Clothing Store';document.querySelectorAll('[data-link]').forEach(function(a){var u=CFG[a.dataset.link]||'';if(u&&u.indexOf('http')!==0)u='https://'+u;a.href=u||'#';a.style.display=u?'':'none';if(a.dataset.show&&u){var s=u.split('//').pop().replace('www.','');if(s.slice(-1)==='/')s=s.slice(0,-1);a.textContent=a.dataset.link.charAt(0).toUpperCase()+a.dataset.link.slice(1)+': '+s}});document.querySelectorAll('[data-wa]').forEach(function(a){a.href='https://wa.me/'+CFG.whatsapp})}
+applyCfg();
+var PS={i:0,size:'',color:'',qty:1};
+function lst(s,d){return (s||d).split(',').map(function(x){return x.trim()}).filter(Boolean)}
+function pkey(i){return items[i].id||('i'+i)}
+function opts(a,v){return a.map(function(x){return '<option'+(x===v?' selected':'')+'>'+esc(x)+'</option>'}).join('')}
+function fnd(i,s,c){for(var k=0;k<cart.length;k++){if(cart[k].i===i&&cart[k].size===s&&(cart[k].color||'')===(c||''))return cart[k]}return null}
+function addLine(i,s,c,q){var l=fnd(i,s,c);if(l)l.qty+=q;else cart.push({i:i,id:items[i].id,size:s,color:c||'',qty:q});changed()}
+function card(i){var it=items[i];return '<article class="prod"><div class="img">'+(it.t?'<span class="tag">'+esc(it.t)+'</span>':'')+pic(it)+'</div><h3>'+esc(it.n)+'</h3><p class="price">'+taka(it.p)+'</p><button class="add" data-i="'+i+'">Choose options</button></article>'}
+function renderHome(){box.innerHTML=homeIds().map(function(i){return card(i)}).join('')}
+document.addEventListener('click',function(e){var c=e.target.closest('.prod');if(!c)return;var b=c.querySelector('.add');if(!b)return;e.preventDefault();e.stopPropagation();closeS();location.hash='product-'+pkey(+b.dataset.i)},true);
+document.getElementById('pb').addEventListener('click',function(e){if(history.length>1){e.preventDefault();history.back()}});
+function renderProduct(key){
+ var i=-1,pd=document.getElementById('pd');
+ for(var k=0;k<items.length;k++){if(pkey(k)===key){i=k;break}}
+ if(i<0){pd.innerHTML='<div class="empty">'+(items.length?'এই product পাওয়া যায়নি।':'লোড হচ্ছে…')+'</div>';return}
+ var it=items[i],sz=it.sz||['S','M','L','XL'],cl=it.cl||[],chips=function(a,g,v){return a.map(function(x){return '<button type="button" data-v="'+esc(x)+'"'+(x===v?' class="on"':'')+'>'+esc(x)+'</button>'}).join('')};
+ PS={i:i,size:sz.indexOf('M')>-1?'M':sz[0],color:cl[0]||'',qty:1};
+ pd.innerHTML='<div class="pgrid"><div class="img pimg">'+(it.t?'<span class="tag">'+esc(it.t)+'</span>':'')+pic(it)+'</div><div><h2 class="ptitle">'+esc(it.n)+'</h2><p class="pprice">'+taka(it.p)+'</p>'+(cl.length?'<div class="opt"><span>Color</span><div class="chs" data-g="color">'+chips(cl,'color',PS.color)+'</div></div>':'')+'<div class="opt"><span>Size</span><div class="chs" data-g="size">'+chips(sz,'size',PS.size)+'</div></div><div class="opt"><span>Quantity</span><div class="qty"><button type="button" data-q="-1" aria-label="Decrease">−</button><span id="pq">1</span><button type="button" data-q="1" aria-label="Increase">+</button></div></div>'+(it.oos?'<button class="btn full" disabled>Sold out</button>':'<button class="btn full" id="padd">Add to cart</button>')+'<p class="ps" id="pm" role="status"></p></div></div>';
+}
+document.getElementById('pd').addEventListener('click',function(e){
+ var c=e.target.closest('.chs button');
+ if(c){PS[c.parentNode.dataset.g]=c.dataset.v;[].forEach.call(c.parentNode.children,function(b){b.className=b===c?'on':''});return}
+ var q=e.target.closest('button[data-q]');
+ if(q){PS.qty=Math.max(1,Math.min(20,PS.qty+(+q.dataset.q)));document.getElementById('pq').textContent=PS.qty;return}
+ if(e.target.id==='padd'){addLine(PS.i,PS.size,PS.color,PS.qty);var m=document.getElementById('pm');m.style.color='#1a7f37';m.innerHTML='Cart-এ যোগ হয়েছে ✓ <a href="#cart" style="text-decoration:underline">Cart দেখুন</a>'}
+});
+function renderCart(){
+ var cl=document.getElementById('clist'),sm=document.getElementById('sum');
+ if(!cart.length){cl.innerHTML='<div class="empty">আপনার কার্ট এখন খালি।<br><br><a class="btn" href="#new">Shop new arrivals</a></div>';sm.hidden=true;return}
+ sm.hidden=false;var sub=0;
+ cl.innerHTML=cart.map(function(l,k){var it=items[l.i],cs=it.cl||[];sub+=it.p*l.qty;
+  return '<div class="line"><div class="img">'+pic(it)+'</div><div><h3>'+esc(it.n)+'</h3><p class="price">'+taka(it.p)+'</p><div class="ctl"><label class="lb">Size<select data-k="'+k+'" aria-label="Size">'+opts(it.sz||['S','M','L','XL'],l.size)+'</select></label>'+(cs.length?'<label class="lb">Color<select data-ck="'+k+'" aria-label="Color">'+opts(cs,l.color)+'</select></label>':'')+'<div class="qty"><button data-a="dec" data-k="'+k+'" aria-label="Decrease quantity">−</button><span>'+l.qty+'</span><button data-a="inc" data-k="'+k+'" aria-label="Increase quantity">+</button></div><span class="lt">'+taka(it.p*l.qty)+'</span><button class="rm" data-a="rm" data-k="'+k+'">Remove</button></div></div></div>'}).join('');
+ var disc=promoOn?Math.round(sub*0.1):0,ship=sub>=FREE?0:SHIP,pct=Math.min(100,Math.round(sub/FREE*100));
+ sm.innerHTML='<p class="ship">'+(ship===0?'আপনার অর্ডারে ডেলিভারি ফ্রি!':'আর '+taka(FREE-sub)+' কিনলে ডেলিভারি ফ্রি')+'</p><div class="prog"><i style="width:'+pct+'%"></i></div><div class="r"><span>Subtotal</span><span>'+taka(sub)+'</span></div>'+(promoOn?'<div class="r"><span>Promo KALO10</span><span>−'+taka(disc)+'</span></div>':'')+'<div class="r"><span>Delivery</span><span>'+(ship?taka(ship):'Free')+'</span></div><div class="r tot"><span>Total</span><span>'+taka(sub-disc+ship)+'</span></div>'+(promoOn?'':'<div class="pf"><input id="pc" placeholder="Promo code" aria-label="Promo code"><button class="pill" id="pa">Apply</button></div>')+'<p class="note" id="pn" role="status"></p><button class="btn full" id="co">Proceed to checkout</button>';
+}
+document.getElementById('clist').addEventListener('change',function(e){
+ var s=e.target.closest('select');if(!s)return;e.stopPropagation();
+ var sz=s.dataset.k!==undefined,k=+(sz?s.dataset.k:s.dataset.ck),l=cart[k];if(!l)return;
+ if(sz)l.size=s.value;else l.color=s.value;
+ for(var j=0;j<cart.length;j++){if(j!==k&&cart[j].i===l.i&&cart[j].size===l.size&&(cart[j].color||'')===(l.color||'')){cart[j].qty+=l.qty;cart.splice(k,1);break}}
+ changed();
+},true);
+function loadDB(){
+ if(!SB_OK)return;
+ Promise.all([sbGet('products?select=*&active=eq.true&order=sort.asc,created_at.asc'),sbGet('settings?select=*')]).then(function(r){
+  items.length=0;meta.length=0;
+  r[0].forEach(function(p){items.push({id:p.id,n:p.name,p:p.price,t:p.tag||'',s:p.category==='pants'?'pants':p.category==='jacket'?'jacket':'tee',img:p.image_url,f:p.featured,sz:lst(p.sizes,'S,M,L,XL'),cl:lst(p.colors,''),oos:p.in_stock===false});meta.push({type:p.category,tags:p.keywords||''})});
+  r[1].forEach(function(s){var m={free_ship:'freeShip',ship_fee:'shipFee'},k=m[s.key]||s.key;CFG[k]=(k==='freeShip'||k==='shipFee')?+s.value:s.value});
+  FREE=CFG.freeShip;SHIP=CFG.shipFee;
+  cart=pend.map(function(l){return {i:idx(l.id),id:l.id,size:l.size,color:l.color||'',qty:l.qty}}).filter(function(l){return l.i>-1&&l.qty>0});
+ }).catch(function(){cart=pend.filter(function(l){return items[l.i]&&l.qty>0})}).then(function(){loading=false;applyCfg();renderHome();renderColl();changed();if(location.hash.indexOf('#product-')===0)renderProduct(location.hash.slice(9))});
+}
+function orderNow(e){
+ e.preventDefault();
+ if(!cart.length)return true;
+ var f=e.target,btn=f.querySelector('button[type=submit]'),msg=document.getElementById('ordmsg');
+ if(btn.disabled)return true;
+ var c=calc(),g=function(id){return document.getElementById(id).value.trim()},
+ no=CFG.brand.toUpperCase().replace(/[^A-Z0-9]/g,'')+'-'+(10000+Math.floor(Math.random()*90000)),
+ body={order_no:no,customer_name:g('fn'),phone:g('fph'),email:g('fem')||null,district:g('fdi'),address:g('fad'),items:cart.map(function(l){var it=items[l.i];return {id:it.id||null,name:it.n,size:l.size+(l.color?' / '+l.color:''),qty:l.qty,price:it.p}}),subtotal:c.sub,discount:c.disc,shipping:c.ship,total:c.total,payment:'Cash on delivery'};
+ btn.disabled=true;btn.textContent='Placing order…';msg.textContent='';
+ fetch(SB+'/rest/v1/orders',{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify(body)}).then(function(r){
+  if(r.ok)return;
+  return r.text().then(function(t){throw new Error(r.status+' '+t.slice(0,150))});
+ }).then(function(){
+  cart=[];promoOn=false;changed();
+  btn.textContent='Order placed ✓';btn.style.background='#1a7f37';btn.style.color='#fff';
+  msg.innerHTML='ধন্যবাদ! আপনার অর্ডার নেওয়া হয়েছে। Order no: <strong>'+esc(no)+'</strong>। আমরা শীঘ্রই ফোনে কনফার্ম করব।';
+  msg.scrollIntoView({block:'center'});
+ }).catch(function(err){
+  btn.disabled=false;btn.textContent='Place order';
+  msg.innerHTML='অর্ডার জমা হয়নি, আবার চেষ্টা করুন। (কারণ: '+esc(String(err.message||err))+')';
+ });
+ return true;
+}
+function pcard(p){var nw=!p;p=p||{id:'new',name:'',price:0,category:'tee',tag:'',keywords:'',colors:'',sizes:'S,M,L,XL',image_url:'',in_stock:true,active:true,featured:true,sort:0};
+ var ck=function(k,l){return '<label class="f ck"><input type="checkbox" data-k="'+k+'"'+(p[k]?' checked':'')+'>'+l+'</label>'},fl=function(k,l,t){return '<label class="f">'+l+'<input data-k="'+k+'"'+(t?' type="'+t+'"':'')+' value="'+esc(String(p[k]==null?'':p[k]))+'"></label>'};
+ return '<div class="cbox ord pc" data-id="'+p.id+'" data-img="'+esc(p.image_url||'')+'">'+(p.image_url?'<img class="thumb" src="'+esc(p.image_url)+'" alt="">':'<div class="thumb"></div>')+'<label class="f">ছবি<input type="file" accept="image/*" data-up="1"></label>'+fl('name','Name')+fl('price','Price (৳)','number')+'<label class="f">Category<select class="sel" data-k="category">'+CATS.map(function(c){return '<option'+(c===p.category?' selected':'')+'>'+c+'</option>'}).join('')+'</select></label>'+fl('tag','Tag (New / Sale)')+fl('colors','Colors (কমা দিয়ে, যেমন Black, White)')+fl('sizes','Sizes (কমা দিয়ে, যেমন S,M,L,XL)')+fl('keywords','Keywords (search)')+fl('sort','Order (ছোট সংখ্যা আগে)','number')+ck('in_stock','স্টকে আছে')+ck('active','সাইটে দেখাবে')+ck('featured','Home page-এ দেখাবে')+'<div class="ad-row">'+(nw?'<button type="button" class="pill dark" data-save="1">Save</button>':'<button type="button" class="pill" data-save="1" disabled>Saved ✓</button><button type="button" class="pill" data-delp="1">Delete</button>')+'</div><p class="ps" role="status"></p></div>'}
 loadDB();
 window.addEventListener('hashchange',route);
 document.getElementById('cartBtn').addEventListener('click',function(){closeS();location.hash='cart'});
