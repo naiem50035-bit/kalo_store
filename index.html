@@ -161,6 +161,7 @@ footer{border-top:1px solid var(--line);margin-top:60px;padding:36px 0 30px;colo
 .ps{font-size:13px;min-height:18px;margin:8px 0 0;color:var(--mute)}
 .btn.full[disabled]{background:#cfcfcf;color:#555;cursor:default}
 .pill[disabled]{opacity:.6;cursor:default}
+.cbox p a[data-link]{display:block;text-decoration:underline;color:var(--text)}
 .sp{position:fixed;inset:0;z-index:20;overflow:auto;background:rgba(245,245,245,.98);padding:calc(14px + env(safe-area-inset-top,0px)) 0 40px}
 .sp[hidden]{display:none}
 .sbar{display:flex;gap:8px;align-items:center}
@@ -275,7 +276,7 @@ footer{border-top:1px solid var(--line);margin-top:60px;padding:36px 0 30px;colo
    <p class="note" id="cfn" role="status">এটা এখন ডেমো: বার্তা কোথাও পাঠানো হয় না।</p>
   </form>
   <div class="cgrid">
-   <div class="cbox"><b>Contact us</b><p>WhatsApp: <span data-cfg="phone"></span><br>Email: <span data-cfg="email"></span><br>Dhaka, Bangladesh</p><p>সকাল ০৯টা থেকে রাত ০৯টা, প্রতিদিন</p></div>
+   <div class="cbox"><b>Contact us</b><p>WhatsApp: <span data-cfg="phone"></span><br>Email: <span data-cfg="email"></span><br>Dhaka, Bangladesh</p><p><a data-link="facebook" target="_blank" rel="noopener">Facebook</a><a data-link="instagram" target="_blank" rel="noopener">Instagram</a></p><p>সকাল ০৯টা থেকে রাত ০৯টা, প্রতিদিন</p></div>
    <div class="cbox"><b>Delivery &amp; returns</b><p>সারা বাংলাদেশে ডেলিভারি। ঢাকার ভেতরে ১–২ দিন, বাইরে ৩–৫ দিন।</p><p>৭ দিনের মধ্যে size না মিললে change বা return করা যাবে।</p></div>
   </div>
  </section>
@@ -356,7 +357,7 @@ footer{border-top:1px solid var(--line);margin-top:60px;padding:36px 0 30px;colo
    <div><div class="logo brand">KALO</div><p>Simple clothing, made to last.</p></div>
    <div><b>Shop</b><a href="#collection">Collection</a><a href="#new">New arrivals</a><a href="#cart">Cart</a></div>
    <div><b>Help</b><a href="#delivery-returns">Delivery &amp; returns</a><a href="#about-us">About us</a></div>
-   <div><b>Contact</b><a href="#contact-us">Contact us</a></div>
+   <div><b>Contact</b><a href="#contact-us">Contact us</a><a data-link="facebook" target="_blank" rel="noopener">Facebook</a><a data-link="instagram" target="_blank" rel="noopener">Instagram</a></div>
   </div>
   <div>© 2026 KALO. All rights reserved.</div>
  </div>
@@ -532,7 +533,7 @@ document.getElementById('cf').addEventListener('click',function(e){var b=e.targe
 document.getElementById('cs').addEventListener('change',function(e){sortv=e.target.value;renderColl()});
 document.getElementById('cg').addEventListener('click',function(e){var b=e.target.closest('.add');if(!b)return;addCart(+b.dataset.i);b.textContent='Added';b.classList.add('done');setTimeout(function(){b.textContent='Add to cart';b.classList.remove('done')},1400)});
 document.getElementById('cf2').addEventListener('submit',function(e){
- if(contactWA(e))return;e.preventDefault();e.target.reset();document.getElementById('cfn').textContent='ধন্যবাদ! (ডেমো: বার্তা কোথাও পাঠানো হয়নি।)'});
+ if(contactNow(e))return;e.preventDefault();e.target.reset();document.getElementById('cfn').textContent='ধন্যবাদ! (ডেমো: বার্তা কোথাও পাঠানো হয়নি।)'});
 document.querySelectorAll('[data-cfg]').forEach(function(n){n.textContent=CFG[n.dataset.cfg]});
 document.querySelectorAll('.brand').forEach(function(n){n.textContent=CFG.brand});
 document.title=CFG.brand+' – Clothing Store';
@@ -758,6 +759,54 @@ adm2.addEventListener('click',function(e){
  var o=ORD.filter(function(x){return x.id===t.dataset.oid})[0];if(!o)return;
  var ns=t.dataset.oa;t.disabled=true;
  api('/rest/v1/orders?id=eq.'+o.id,{method:'PATCH',body:JSON.stringify({status:ns}),headers:{Prefer:'return=minimal'}}).then(function(){o.status=ns;drawOrders();say(o.order_no+' → '+LBL[ns]+' ✓')}).catch(function(x){t.disabled=false;say(x.message)});
+});
+SK.push(['facebook','Facebook পেজের লিংক (https://...)'],['instagram','Instagram পেজের লিংক (https://...)']);
+function applyCfg(){document.querySelectorAll('[data-cfg]').forEach(function(n){n.textContent=CFG[n.dataset.cfg]});document.querySelectorAll('.brand').forEach(function(n){n.textContent=CFG.brand});document.title=CFG.brand+' – Clothing Store';document.querySelectorAll('[data-link]').forEach(function(a){var u=CFG[a.dataset.link]||'';if(u&&u.indexOf('http')!==0)u='https://'+u;a.href=u||'#';a.style.display=u?'':'none'})}
+applyCfg();
+document.getElementById('cfn').textContent='আপনার বার্তা সরাসরি আমাদের কাছে পৌঁছে যাবে।';
+function contactNow(e){
+ e.preventDefault();
+ var f=e.target,el=f.elements,btn=f.querySelector('button[type=submit]'),n=document.getElementById('cfn');
+ if(btn.disabled)return true;
+ btn.disabled=true;btn.textContent='Sending…';n.style.color='';n.textContent='';
+ fetch(SB+'/rest/v1/messages',{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({name:el[0].value.trim(),contact:el[1].value.trim(),message:el[2].value.trim()})}).then(function(r){if(r.ok)return;return r.text().then(function(t){throw new Error(r.status+' '+t.slice(0,120))})}).then(function(){
+  f.reset();btn.textContent='Message sent ✓';n.style.color='#1a7f37';n.textContent='ধন্যবাদ! আপনার বার্তা আমাদের কাছে পৌঁছেছে। আমরা শীঘ্রই যোগাযোগ করব।';
+  setTimeout(function(){btn.disabled=false;btn.textContent='Send message'},4000);
+ }).catch(function(x){btn.disabled=false;btn.textContent='Send message';n.style.color='#b00020';n.textContent='বার্তা পাঠানো যায়নি, আবার চেষ্টা করুন। ('+x.message+')'});
+ return true;
+}
+var MSG=[],msec='new';
+function drawMsgs(){
+ var cn=MSG.filter(function(m){return m.status==='new'}).length,cr=MSG.length-cn,
+ h='<div class="sch"><button type="button" data-ms="new"'+(msec==='new'?' class="on"':'')+'>New ('+cn+')</button><button type="button" data-ms="read"'+(msec==='read'?' class="on"':'')+'>Read ('+cr+')</button></div><div style="height:12px"></div>',
+ L=MSG.filter(function(m){return m.status===msec});
+ if(!L.length)h+='<div class="empty">এই ভাগে কোনো বার্তা নেই।</div>';
+ L.forEach(function(m){var c=esc(m.contact),dg=m.contact.replace(/[^0-9]/g,''),lk=m.contact.indexOf('@')>-1?'<a href="mailto:'+c+'">'+c+'</a>':(dg.length>=10?'<a href="tel:'+c+'">'+c+'</a> · <a target="_blank" rel="noopener" href="https://wa.me/88'+dg+'">WhatsApp</a>':c);
+  h+='<div class="cbox ord"><b>'+esc(m.name)+'</b><p>'+lk+'</p><p style="color:var(--text);white-space:pre-wrap">'+esc(m.message)+'</p><p>'+new Date(m.created_at).toLocaleString()+'</p><div class="ad-row">'+(m.status==='new'?'<button type="button" class="pill dark" data-mr="'+m.id+'">Mark as read</button>':'<button type="button" class="pill" data-md="'+m.id+'">Delete</button>')+'</div></div>'});
+ document.getElementById('ab').innerHTML=h;
+ var b=document.querySelector('#at [data-t=messages]');if(b)b.textContent='Messages'+(cn?' ('+cn+')':'');
+}
+function admMsgs(){return api('/rest/v1/messages?select=*&order=created_at.desc&limit=500').then(function(m){MSG=m;drawMsgs()})}
+function renderAdmin(){
+ var a=document.getElementById('adm');
+ if(!tok){a.innerHTML='<form class="form"><label class="f">Email<input id="le" type="email" required autocomplete="username"></label><label class="f">Password<input id="lp" type="password" required autocomplete="current-password"></label><button class="btn full" type="submit">Login</button><p class="note" id="am" role="status"></p></form>';return}
+ a.innerHTML='<div class="sch" id="at">'+[['orders','Orders'],['messages','Messages'],['products','Products'],['settings','Settings'],['out','Logout']].map(function(t){return '<button type="button" data-t="'+t[0]+'">'+t[1]+'</button>'}).join('')+'</div><p class="note" id="am" role="status"></p><div id="ab"></div>';
+ admTab(window.admT||'orders');
+ api('/rest/v1/messages?select=id&status=eq.new').then(function(r){var b=document.querySelector('#at [data-t=messages]');if(b&&r.length&&window.admT!=='messages')b.textContent='Messages ('+r.length+')'}).catch(function(){});
+}
+function admTab(t){
+ if(t==='out'){admOut();return}
+ window.admT=t;
+ [].forEach.call(document.querySelectorAll('#at button'),function(b){b.className=b.dataset.t===t?'on':''});
+ say('লোড হচ্ছে…');
+ (t==='orders'?admOrders():t==='messages'?admMsgs():t==='products'?admProducts():admSettings()).then(function(){say('')}).catch(function(e){say('সমস্যা: '+e.message)});
+}
+adm2.addEventListener('click',function(e){
+ var s=e.target.closest('button[data-ms]');if(s){msec=s.dataset.ms;drawMsgs();return}
+ var r=e.target.closest('button[data-mr]');
+ if(r){r.disabled=true;api('/rest/v1/messages?id=eq.'+r.dataset.mr,{method:'PATCH',body:JSON.stringify({status:'read'}),headers:{Prefer:'return=minimal'}}).then(function(){MSG.forEach(function(m){if(m.id===r.dataset.mr)m.status='read'});drawMsgs()}).catch(function(x){r.disabled=false;say(x.message)});return}
+ var d=e.target.closest('button[data-md]');
+ if(d&&confirm('বার্তাটা মুছবেন?')){api('/rest/v1/messages?id=eq.'+d.dataset.md,{method:'DELETE'}).then(function(){MSG=MSG.filter(function(m){return m.id!==d.dataset.md});drawMsgs()}).catch(function(x){say(x.message)})}
 });
 loadDB();
 window.addEventListener('hashchange',route);
