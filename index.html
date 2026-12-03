@@ -63,6 +63,12 @@ section{padding:40px 0}
 .add{width:100%;margin-top:10px;background:#0a0a0a;color:#fff;border:0;border-radius:12px;padding:11px;font:500 14px var(--body);cursor:pointer}
 .add:hover{background:#333}
 .add.done{background:#2b2b2b;color:#fff}
+.prod .add{background:var(--card);color:var(--text);border:1px solid var(--line)}
+.prod .add:hover{background:#ececec}
+.qadd{width:100%;margin-top:8px;background:#0a0a0a;color:#fff;border:0;border-radius:12px;padding:11px;font:500 14px var(--body);cursor:pointer}
+.qadd:hover{background:#333}
+.qadd.done{background:#1a7f37}
+.qadd[disabled]{background:#cfcfcf;color:#555;cursor:default}
 .stats{display:grid;gap:12px;grid-template-columns:repeat(2,1fr)}
 .stat:last-child{grid-column:span 2}
 .stat{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px}
@@ -342,7 +348,7 @@ footer{border-top:1px solid var(--line);margin-top:60px;padding:36px 0 30px;colo
 </main>
 
 <main id="cartv" class="wrap" hidden>
- <a href="#top" class="pill back">‹ Back to home</a>
+ <a href="#top" class="pill back" id="cb">‹ Continue shopping</a>
  <h2>Your cart</h2>
  <div class="cartgrid">
   <div id="clist"></div>
@@ -509,13 +515,22 @@ document.getElementById('sum').addEventListener('click',function(e){
  if(e.target.id==='co'){location.hash='checkout';return}if(false)document.getElementById('pn').textContent='Checkout পেজ পরের ধাপে বানানো হবে। এখনো আসল অর্ডার নেওয়া যাচ্ছে না।';
 });
 function route(){
- var h=location.hash,P={'#cart':'cartv','#checkout':'checkv','#collection':'collv','#about-us':'aboutv','#contact-us':'contv','#delivery-returns':'delv','#admin':'adminv'},pk=h.indexOf('#product-')===0,c=!!P[h]||pk;
+ navStep();var h=location.hash,P={'#cart':'cartv','#checkout':'checkv','#collection':'collv','#about-us':'aboutv','#contact-us':'contv','#delivery-returns':'delv','#admin':'adminv'},pk=h.indexOf('#product-')===0,c=!!P[h]||pk;
  Object.keys(P).forEach(function(k){document.getElementById(P[k]).hidden=k!==h});
  document.getElementById('top').hidden=c;document.getElementById('prodv').hidden=!pk;
  closeM();
- if(c){window.scrollTo(0,0);if(h==='#checkout')renderCheck();if(h==='#collection')renderColl();if(h==='#admin')renderAdmin();if(pk)renderProduct(h.slice(9))}
- else if(location.hash.length>1){var el=document.getElementById(location.hash.slice(1));if(el)el.scrollIntoView()}
+ if(c){if(h==='#checkout')renderCheck();if(h==='#collection')renderColl();if(h==='#admin')renderAdmin();if(pk)renderProduct(h.slice(9));if(!restorePos())window.scrollTo(0,0)}
+ else if(!restorePos()&&location.hash.length>1){var el=document.getElementById(location.hash.slice(1));if(el)el.scrollIntoView()}
 }
+/* scroll position মনে রাখা: back করলে আগের জায়গাতেই ফিরবে */
+try{history.scrollRestoration='manual'}catch(x){}
+var posById={},curId=null,curDepth=0,backNav=false;
+function navStep(){var st=history.state,back=!!(st&&st.kalo);
+ if(back){curId=st.kalo;curDepth=st.d||0}
+ else{curDepth=curId===null?0:curDepth+1;curId='k'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);try{history.replaceState({kalo:curId,d:curDepth},'')}catch(x){}}
+ backNav=back;return back}
+window.addEventListener('scroll',function(){if(curId!==null)posById[curId]=window.scrollY},{passive:true});
+function restorePos(){var y=posById[curId];if(backNav&&y!=null){window.scrollTo({top:y,left:0,behavior:'instant'});return true}return false}
 var menu=document.getElementById('menu'),mb=document.getElementById('mb');
 function closeM(){menu.hidden=true;mb.setAttribute('aria-expanded','false')}
 mb.addEventListener('click',function(e){e.stopPropagation();var o=menu.hidden;menu.hidden=!o;mb.setAttribute('aria-expanded',o?'true':'false')});
@@ -836,10 +851,10 @@ function pkey(i){return items[i].id||('i'+i)}
 function opts(a,v){return a.map(function(x){return '<option'+(x===v?' selected':'')+'>'+esc(x)+'</option>'}).join('')}
 function fnd(i,s,c){for(var k=0;k<cart.length;k++){if(cart[k].i===i&&cart[k].size===s&&(cart[k].color||'')===(c||''))return cart[k]}return null}
 function addLine(i,s,c,q){var l=fnd(i,s,c);if(l)l.qty+=q;else cart.push({i:i,id:items[i].id,size:s,color:c||'',qty:q});changed()}
-function card(i){var it=items[i];return '<article class="prod"><div class="img">'+(it.t?'<span class="tag">'+esc(it.t)+'</span>':'')+pic(it)+'</div><h3>'+esc(it.n)+'</h3><p class="price">'+taka(it.p)+'</p><button class="add" data-i="'+i+'">Choose options</button></article>'}
+function card(i){var it=items[i];return '<article class="prod"><div class="img">'+(it.t?'<span class="tag">'+esc(it.t)+'</span>':'')+pic(it)+'</div><h3>'+esc(it.n)+'</h3><p class="price">'+taka(it.p)+'</p><button class="add" data-i="'+i+'">Choose options</button>'+(it.oos?'<button class="qadd" disabled>Sold out</button>':'<button class="qadd" data-i="'+i+'">Add to cart</button>')+'</article>'}
 function renderHome(){box.innerHTML=homeIds().map(function(i){return card(i)}).join('')}
-document.addEventListener('click',function(e){var c=e.target.closest('.prod');if(!c)return;var b=c.querySelector('.add');if(!b)return;e.preventDefault();e.stopPropagation();closeS();location.hash='product-'+pkey(+b.dataset.i)},true);
-document.getElementById('pb').addEventListener('click',function(e){if(history.length>1){e.preventDefault();history.back()}});
+document.addEventListener('click',function(e){var q=e.target.closest('.qadd');if(q){e.preventDefault();e.stopPropagation();if(q.disabled)return;var qi=+q.dataset.i,qit=items[qi];if(!qit)return;var qs=qit.sz||['S','M','L','XL'],qz=qs.indexOf('M')>-1?'M':qs[0],qc=(qit.cl||[])[0]||'';addLine(qi,qz,qc,1);q.textContent='Added ✓ ('+qz+(qc?' / '+qc:'')+')';q.classList.add('done');clearTimeout(q._t);q._t=setTimeout(function(){q.textContent='Add to cart';q.classList.remove('done')},1600);return}var c=e.target.closest('.prod');if(!c)return;var b=c.querySelector('.add');if(!b)return;e.preventDefault();e.stopPropagation();closeS();location.hash='product-'+pkey(+b.dataset.i)},true);
+document.addEventListener('click',function(e){var a=e.target.closest('#pb,#cb');if(a&&curDepth>0){e.preventDefault();history.back()}});
 function renderProduct(key){
  var i=-1,pd=document.getElementById('pd');
  for(var k=0;k<items.length;k++){if(pkey(k)===key){i=k;break}}
