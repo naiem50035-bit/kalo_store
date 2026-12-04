@@ -571,30 +571,6 @@ document.getElementById('cf2').addEventListener('submit',function(e){
 document.querySelectorAll('[data-cfg]').forEach(function(n){n.textContent=CFG[n.dataset.cfg]});
 document.querySelectorAll('.brand').forEach(function(n){n.textContent=CFG.brand});
 document.title=CFG.brand+' – Clothing Store';
-document.querySelector('#cof .note').textContent='Place order চাপলে অর্ডারটা WhatsApp-এ পাঠানোর বাটন আসবে। সেখানে Send চাপলে অর্ডার বিক্রেতার কাছে পৌঁছাবে।';
-document.getElementById('cfn').textContent='Send চাপলে WhatsApp-এ বার্তা পাঠানোর বাটন আসবে।';
-function orderWA(e){
- e.preventDefault();
- if(!cart.length)return true;
- var c=calc(),g=function(id){return document.getElementById(id).value.trim()},
- no=CFG.brand.toUpperCase().replace(/[^A-Z0-9]/g,'')+'-'+(10000+Math.floor(Math.random()*90000)),nm=esc(g('fn')),
- L=['নতুন অর্ডার ('+no+')','','নাম: '+g('fn'),'ফোন: '+g('fph'),'জেলা: '+g('fdi'),'ঠিকানা: '+g('fad'),'','অর্ডার:'];
- cart.forEach(function(l,k){L.push((k+1)+'. '+items[l.i].n+' ('+l.size+') × '+l.qty+' = '+taka(items[l.i].p*l.qty))});
- L.push('','Subtotal: '+taka(c.sub));
- if(c.disc)L.push('Promo: −'+taka(c.disc));
- L.push('Delivery: '+(c.ship?taka(c.ship):'Free'),'Total: '+taka(c.total),'Payment: Cash on delivery');
- var url='https://wa.me/'+CFG.whatsapp+'?text='+encodeURIComponent(L.join('\n'));
- showOK('<b>ধন্যবাদ, '+nm+'!</b><p>অর্ডার প্রায় শেষ। নিচের বাটন চেপে WhatsApp-এ অর্ডারটা পাঠান, সেখানে Send চাপলেই অর্ডার বিক্রেতার কাছে পৌঁছাবে।</p><p>Order no: <strong>'+no+'</strong><br>Total: '+taka(c.total)+' (Cash on delivery)</p><a class="btn wa" style="background:#25D366;color:#000" href="'+url+'" target="_blank" rel="noopener">WhatsApp-এ অর্ডার পাঠান</a><p style="margin-top:16px"><a href="#top">Back to home</a></p>');
- var wb=document.querySelector('#cok .wa');if(wb)wb.scrollIntoView({block:'center'});
- return true;
-}
-document.getElementById('cok').addEventListener('click',function(e){if(e.target.closest('a.wa')){cart=[];promoOn=false;changed();document.getElementById('cof').reset()}});
-function contactWA(e){
- e.preventDefault();
- var f=e.target.elements,t='নাম: '+f[0].value.trim()+'\nযোগাযোগ: '+f[1].value.trim()+'\nবার্তা: '+f[2].value.trim();
- document.getElementById('cfn').innerHTML='<a class="btn wa2" style="background:#25D366;color:#000" href="https://wa.me/'+CFG.whatsapp+'?text='+encodeURIComponent(t)+'" target="_blank" rel="noopener">WhatsApp-এ বার্তা পাঠান</a>';
- return true;
-}
 document.querySelector('.cats').addEventListener('click',function(e){var a=e.target.closest('a[data-cat]');if(a)cat=a.dataset.cat});
 document.getElementById('menu').addEventListener('click',function(e){var a=e.target.closest('a');if(a&&a.getAttribute('href')==='#collection')cat='all'});
 function pic(it){return it.img?'<img src="'+esc(it.img)+'" alt="" loading="lazy" style="width:100%;height:100%;object-fit:cover;border-radius:12px">':'<svg viewBox="0 0 100 100" aria-hidden="true"><use href="#'+it.s+'"/></svg>'}
@@ -611,22 +587,6 @@ function loadDB(){
   FREE=CFG.freeShip;SHIP=CFG.shipFee;
   cart=pend.map(function(l){return {i:idx(l.id),id:l.id,size:l.size,qty:l.qty}}).filter(function(l){return l.i>-1&&l.qty>0});
  }).catch(function(){cart=pend.filter(function(l){return items[l.i]&&l.qty>0})}).then(function(){loading=false;applyCfg();renderHome();renderColl();changed()});
-}
-function orderDB(e){
- e.preventDefault();
- if(!cart.length)return true;
- if(!SB_OK)return orderWA(e);
- var c=calc(),g=function(id){return document.getElementById(id).value.trim()},btn=e.target.querySelector('button[type=submit]'),
- no=CFG.brand.toUpperCase().replace(/[^A-Z0-9]/g,'')+'-'+(10000+Math.floor(Math.random()*90000)),nm=esc(g('fn')),
- body={order_no:no,customer_name:g('fn'),phone:g('fph'),email:g('fem')||null,district:g('fdi'),address:g('fad'),items:cart.map(function(l){var it=items[l.i];return {id:it.id||null,name:it.n,size:l.size,qty:l.qty,price:it.p}}),subtotal:c.sub,discount:c.disc,shipping:c.ship,total:c.total,payment:'Cash on delivery'};
- btn.disabled=true;btn.textContent='পাঠানো হচ্ছে…';
- fetch(SB+'/rest/v1/orders',{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify(body)}).then(function(r){
-  if(!r.ok)throw 0;
-  cart=[];promoOn=false;changed();document.getElementById('cof').reset();btn.disabled=false;btn.textContent='Place order';
-  showOK('<b>ধন্যবাদ, '+nm+'!</b><p>আপনার অর্ডার নেওয়া হয়েছে।</p><p>Order no: <strong>'+no+'</strong><br>Total: '+taka(c.total)+' (Cash on delivery)</p><p>আমরা শীঘ্রই ফোনে কনফার্ম করব।</p><a class="btn" href="#top">Back to home</a>');
-  window.scrollTo(0,0);
- }).catch(function(){btn.disabled=false;btn.textContent='Place order';orderWA(e)});
- return true;
 }
 var onote=document.querySelector('#cof .note');onote.id='ordmsg';onote.textContent='Place order চাপলে অর্ডার সরাসরি আমাদের কাছে পৌঁছে যাবে।';
 function orderNow(e){
